@@ -1,0 +1,5 @@
+media_id, rating, comment
+1, 5, "Incredible visuals and a great score"
+2, 4, Slow start but a strong finish
+7, 5, "On repeat all week, favorite track of the year"
+9, 3, Decent but a bit repetitive

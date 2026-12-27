@@ -1,0 +1,124 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "CLI: --list",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--list"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --register",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--register",
+                "alice",
+                "secret123"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --login",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--login",
+                "alice",
+                "secret123"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --review",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--review",
+                "1",
+                "5",
+                "Great movie"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --bulk-review (sample file)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--bulk-review",
+                "data/sample_bulk_reviews.txt"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --top-rated",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--top-rated"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --recommend",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--recommend",
+                "1"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: --reviews",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [
+                "--reviews",
+                "1"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "CLI: custom args (edit me)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/media_review.py",
+            "args": [],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Pytest: current file",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": [
+                "${file}",
+                "-v"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}
