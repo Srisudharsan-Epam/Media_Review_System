@@ -87,6 +87,7 @@ media_id, rating, comment
 | Log in (starts a session)  | `python media_review.py --login <username> <password>`    |
 | Log out                    | `python media_review.py --logout`                          |
 | Show current session       | `python media_review.py --whoami`                          |
+| List registered users       | `python media_review.py --users`                            |
 | Favorite a media item       | `python media_review.py --favorite <media_id>`              |
 
 `--review` and `--bulk-review` identify the reviewer from the active login session
@@ -146,7 +147,13 @@ python media_review.py --logout
   `ReviewService` saves a new review. `CacheManager` tries a real Redis
   connection on startup; any failure (not installed, no server, timeout)
   makes it fall back to a thread-safe in-memory TTL cache with the same
-  interface.
+  interface. The connection attempt is wrapped in its own watchdog thread
+  with a hard wall-clock deadline (`MEDIA_REVIEW_REDIS_CONNECT_TIMEOUT`,
+  default 0.3s) — redis-py's `socket_connect_timeout` only bounds the TCP
+  connect step, not DNS resolution of `REDIS_HOST`, so without this a slow
+  resolver could otherwise stall *every* CLI invocation for several
+  seconds. If you know you're not running Redis, set
+  `MEDIA_REVIEW_DISABLE_REDIS=1` to skip the attempt entirely.
 
 - **Auth / sessions (bonus)**: passwords are hashed with salted
   PBKDF2-HMAC-SHA256 (`app/auth/password_hashing.py`, 200k iterations, no
@@ -161,7 +168,7 @@ pip install -r requirements.txt   # includes pytest
 pytest tests/ -v
 ```
 
-The suite (51 tests) covers the Factory and Observer pattern implementations in
+The suite (58 tests) covers the Factory and Observer pattern implementations in
 isolation, the cache manager's in-memory fallback and TTL/invalidation behavior,
 every repository against a disposable temp SQLite file, the services layer
 (including the review → cache-invalidation → notification chain end to end),
@@ -172,6 +179,7 @@ password hashing/session auth, and the multithreaded bulk-review processor
 
 All tunables are environment variables (see `config.py` for defaults):
 `MEDIA_REVIEW_DB`, `MEDIA_REVIEW_REDIS_HOST`, `MEDIA_REVIEW_REDIS_PORT`,
-`MEDIA_REVIEW_REDIS_DB`, `MEDIA_REVIEW_CACHE_TTL`, `MEDIA_REVIEW_SESSION_FILE`,
+`MEDIA_REVIEW_REDIS_DB`, `MEDIA_REVIEW_CACHE_TTL`, `MEDIA_REVIEW_DISABLE_REDIS`,
+`MEDIA_REVIEW_REDIS_CONNECT_TIMEOUT`, `MEDIA_REVIEW_SESSION_FILE`,
 `MEDIA_REVIEW_SESSION_TTL_HOURS`, `MEDIA_REVIEW_BULK_WORKERS`,
 `MEDIA_REVIEW_TOP_LIMIT`, `MEDIA_REVIEW_RECOMMEND_LIMIT`.

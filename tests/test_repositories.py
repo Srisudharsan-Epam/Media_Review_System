@@ -44,6 +44,17 @@ def test_media_top_rated_excludes_unreviewed(seeded_media, seeded_user):
     assert top[0].average_rating == 5.0
 
 
+def test_user_list_all_is_empty_then_returns_created_users_in_order(temp_db):
+    repo = UserRepository()
+    assert repo.list_all() == []
+
+    repo.create("alice", "hashed", "salty")
+    repo.create("bob", "hashed2", "salty2")
+
+    users = repo.list_all()
+    assert [u.username for u in users] == ["alice", "bob"]
+
+
 def test_user_create_and_lookup(temp_db):
     repo = UserRepository()
     created = repo.create("alice", "hashed", "salty")

@@ -1,10 +1,15 @@
-from typing import Optional
+from typing import List, Optional
 
 from app.database.connection import session_scope
 from app.models.user import User
 
 
 class UserRepository:
+    def list_all(self) -> List[User]:
+        with session_scope() as conn:
+            rows = conn.execute("SELECT * FROM users ORDER BY id").fetchall()
+            return [self._row_to_user(row) for row in rows]
+
     def create(self, username: str, password_hash: str, salt: str) -> User:
         with session_scope() as conn:
             cursor = conn.execute(
