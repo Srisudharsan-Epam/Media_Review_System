@@ -16,6 +16,7 @@ Bonus (auth/session + extras):
     python media_review.py --login <username> <password>
     python media_review.py --logout
     python media_review.py --whoami
+    python media_review.py --users
     python media_review.py --favorite <media_id>
 """
 import argparse
@@ -26,6 +27,7 @@ from tabulate import tabulate
 from app.auth.session_manager import AuthError, SessionManager
 from app.database.connection import initialize_database
 from app.concurrency.bulk_review_processor import process_bulk_reviews
+from app.repositories.user_repository import UserRepository
 from app.services.favorite_service import FavoriteService, FavoriteValidationError
 from app.services.media_service import MediaService
 from app.services.notification_service import NotificationService
@@ -62,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     group.add_argument("--logout", action="store_true", help="Log out of the current session.")
     group.add_argument("--whoami", action="store_true", help="Show the currently logged-in user.")
+    group.add_argument("--users", action="store_true", help="List all registered users.")
 
     # Bonus: innovation -- mark a media item as a favorite to receive
     # Observer-pattern notifications when it gets reviewed.
@@ -186,6 +189,15 @@ def cmd_whoami():
     print(f"Logged in as '{user['username']}' (id={user['user_id']}).") if user else print("Not logged in.")
 
 
+def cmd_users():
+    users = UserRepository().list_all()
+    if not users:
+        print("No registered users yet -- use --register <username> <password>.")
+        return
+    rows = [[u.id, u.username, u.created_at] for u in users]
+    print(tabulate(rows, headers=["ID", "Username", "Registered At"], tablefmt="simple"))
+
+
 def cmd_favorite(media_id: str):
     user = session_manager.require_current_user()
     created = FavoriteService().mark_favorite(user["user_id"], int(media_id))
@@ -198,10 +210,6 @@ def cmd_favorite(media_id: str):
 def main(argv=None) -> int:
     initialize_database()
     args = build_parser().parse_args(argv)
-
-    # The notification banner is the user-facing half of the Observer
-    # pattern: it runs on (almost) every invocation so alerts surface
-    # "when the CLI is invoked", per the spec, without needing pub-sub.
     if not (args.login or args.register):
         _print_notification_banner()
 
@@ -230,6 +238,8 @@ def main(argv=None) -> int:
             cmd_logout()
         elif args.whoami:
             cmd_whoami()
+        elif args.users:
+            cmd_users()
         elif args.favorite:
             cmd_favorite(args.favorite)
     except (AuthError, ReviewValidationError, RecommendationError, FavoriteValidationError, FileNotFoundError, ValueError) as exc:

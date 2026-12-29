@@ -69,23 +69,45 @@ class CacheManager:
         self._connect_redis()
 
     def _connect_redis(self) -> None:
-        if redis_lib is None:
+        if redis_lib is None or config.REDIS_DISABLED:
             return
-        try:
-            client = redis_lib.Redis(
-                host=config.REDIS_HOST,
-                port=config.REDIS_PORT,
-                db=config.REDIS_DB,
-                socket_connect_timeout=0.3,
-                socket_timeout=0.3,
-            )
-            client.ping()
+
+        # redis-py's socket_connect_timeout only bounds the TCP connect
+        # step -- it does NOT bound the DNS lookup (getaddrinfo) that
+        # happens first, so a slow/hanging resolver can make this attempt
+        # take several seconds regardless of that setting. Running the
+        # attempt on a background thread and giving up at the join()
+        # deadline enforces a hard wall-clock bound ourselves. The thread
+        # is a daemon: if it's still stuck past our deadline we simply stop
+        # waiting on it and move on -- it dies with the process.
+        result = {}
+
+        def _attempt():
+            try:
+                client = redis_lib.Redis(
+                    host=config.REDIS_HOST,
+                    port=config.REDIS_PORT,
+                    db=config.REDIS_DB,
+                    socket_connect_timeout=config.REDIS_CONNECT_TIMEOUT_SECONDS,
+                    socket_timeout=config.REDIS_CONNECT_TIMEOUT_SECONDS,
+                )
+                client.ping()
+                result["client"] = client
+            except Exception:
+                # Covers redis.exceptions.ConnectionError/TimeoutError and
+                # any other transport issue -- caching degrades gracefully
+                # rather than taking the CLI down.
+                pass
+
+        thread = threading.Thread(target=_attempt, daemon=True)
+        thread.start()
+        thread.join(timeout=config.REDIS_CONNECT_TIMEOUT_SECONDS)
+
+        client = result.get("client")
+        if client is not None:
             self._redis = client
             self.backend_name = "redis"
-        except Exception:
-            # Covers redis.exceptions.ConnectionError/TimeoutError and any
-            # other transport issue -- caching degrades gracefully rather
-            # than taking the CLI down.
+        else:
             self._redis = None
             self.backend_name = "memory"
 
