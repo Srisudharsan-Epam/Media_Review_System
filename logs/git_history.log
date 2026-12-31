@@ -1,0 +1,16 @@
+# Git history of media-review-system-v2 (all commits on main)
+# Exported from git; dates and times are the recorded commit times.
+
+[27/12/2026 20:56:10] INFO    075e42b first commit (srisudharsan_b)
+[27/12/2026 20:58:03] INFO    18ccfa6 second commit (srisudharsan_b)
+[29/12/2026 18:43:38] INFO    234d733 users and redis time reduction (srisudharsan_b)
+[31/12/2026 18:23:50] INFO    dc12e35 Fix slow startup when no Redis server is running (srisudharsan_b)
+[31/12/2026 18:25:04] INFO    5bd0046 Merge feature-users into main: add --users, keep the simpler Redis fix (srisudharsan_b)
+
+# Issues hit during development. Git does not record warnings, so these were
+# written up afterwards. Exact times were not recorded.
+
+[26/12/2026] WARNING sqlite3.OperationalError: disk I/O error on first run. SQLite could not delete its journal file in the project folder; resolved by allowing file deletion.
+[26/12/2026] WARNING test_parse_line_quoted_comment_with_commas failed (50 of 51 passed). Quoted comments after a space were split at commas; fixed with skipinitialspace=True.
+[26/12/2026] WARNING ModuleNotFoundError: No module named 'tabulate'. Dependencies were not installed in the active Python environment.
+[28/12/2026] WARNING --list took about 11s. Cause: redis-py retried the connection 10 times with no server running. Fixed in dc12e35; now 1.2s on the same PC.
