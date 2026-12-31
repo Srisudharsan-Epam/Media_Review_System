@@ -1,7 +1,9 @@
 import socket
 import time
+import types
 
 import config
+from app.cache import cache_manager as cache_module
 from app.cache.cache_manager import CacheManager
 
 
@@ -65,3 +67,40 @@ def test_singleton_instance_returns_same_object(monkeypatch):
     second = CacheManager.instance()
     assert first is second
     CacheManager._instance = None
+
+
+def test_redis_disabled_flag_skips_connection_attempt_entirely(monkeypatch):
+    monkeypatch.setattr(config, "REDIS_DISABLED", True)
+    attempted = {"called": False}
+
+    class _FakeRedis:
+        def __init__(self, **kwargs):
+            attempted["called"] = True
+
+        def ping(self):
+            return True
+
+    monkeypatch.setattr(cache_module, "redis_lib", types.SimpleNamespace(Redis=_FakeRedis))
+
+    cache = CacheManager()
+
+    assert attempted["called"] is False
+    assert cache.backend_name == "memory"
+
+
+def test_connect_succeeds_quickly_sets_redis_backend(monkeypatch):
+    monkeypatch.setattr(config, "REDIS_DISABLED", False)
+    monkeypatch.setattr(config, "REDIS_CONNECT_TIMEOUT_SECONDS", 0.3)
+
+    class _FastRedis:
+        def __init__(self, **kwargs):
+            pass
+
+        def ping(self):
+            return True
+
+    monkeypatch.setattr(cache_module, "redis_lib", types.SimpleNamespace(Redis=_FastRedis))
+
+    cache = CacheManager()
+
+    assert cache.backend_name == "redis"

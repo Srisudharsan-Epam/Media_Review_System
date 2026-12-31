@@ -71,15 +71,15 @@ class CacheManager:
         self._connect_redis()
 
     def _connect_redis(self) -> None:
-        if redis_lib is None:
+        if redis_lib is None or config.REDIS_DISABLED:
             return
         try:
             client = redis_lib.Redis(
                 host=config.REDIS_HOST,
                 port=config.REDIS_PORT,
                 db=config.REDIS_DB,
-                socket_connect_timeout=0.3,
-                socket_timeout=0.3,
+                socket_connect_timeout=config.REDIS_CONNECT_TIMEOUT_SECONDS,
+                socket_timeout=config.REDIS_CONNECT_TIMEOUT_SECONDS,
                 # redis-py retries a failed connection 10 times by default,
                 # which delays every command by several seconds when no
                 # server is running. Try once, then use the memory cache.
