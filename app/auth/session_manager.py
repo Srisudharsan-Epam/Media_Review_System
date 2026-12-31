@@ -67,7 +67,7 @@ class SessionManager:
     def require_current_user(self) -> dict:
         user = self.current_user()
         if user is None:
-            raise AuthError("You must be logged in. Run: --login <username> <password>")
+            raise AuthError("You must be logged in. Run: python media_review.py --login")
         return user
 
     # --- local session file --------------------------------------------------

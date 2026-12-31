@@ -12,14 +12,15 @@ Media Review System -- CLI entrypoint.
     python media_review.py --reviews <media_id>
 
 Bonus (auth/session + extras):
-    python media_review.py --register <username> <password>
-    python media_review.py --login <username> <password>
+    python media_review.py --register      (asks for username and password)
+    python media_review.py --login         (asks for username and password)
     python media_review.py --logout
     python media_review.py --whoami
     python media_review.py --users
     python media_review.py --favorite <media_id>
 """
 import argparse
+import getpass
 import sys
 
 from tabulate import tabulate
@@ -57,10 +58,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Bonus: auth / session management
     group.add_argument(
-        "--register", nargs=2, metavar=("USERNAME", "PASSWORD"), help="Create a new user account."
+        "--register", action="store_true", help="Create a new user account (asks for username and password)."
     )
     group.add_argument(
-        "--login", nargs=2, metavar=("USERNAME", "PASSWORD"), help="Log in and start a session."
+        "--login", action="store_true", help="Log in and start a session (asks for username and password)."
     )
     group.add_argument("--logout", action="store_true", help="Log out of the current session.")
     group.add_argument("--whoami", action="store_true", help="Show the currently logged-in user.")
@@ -169,12 +170,34 @@ def cmd_reviews(media_id: str):
     print(tabulate(rows, headers=["ID", "User", "Rating", "Comment", "Created At"], tablefmt="simple"))
 
 
-def cmd_register(username: str, password: str):
+def _prompt_username() -> str:
+    username = input("Username: ").strip()
+    if not username:
+        raise AuthError("Username cannot be empty.")
+    return username
+
+
+def _prompt_password(prompt: str = "Password: ") -> str:
+    """Asks for a password without showing it on screen."""
+    password = getpass.getpass(prompt)
+    if not password:
+        raise AuthError("Password cannot be empty.")
+    return password
+
+
+def cmd_register():
+    username = _prompt_username()
+    password = _prompt_password()
+    # The password is hidden while typing, so a typo would go unnoticed.
+    if _prompt_password("Confirm password: ") != password:
+        raise AuthError("Passwords do not match.")
     user = session_manager.register(username, password)
     print(f"User '{user.username}' registered (id={user.id}). You can now --login.")
 
 
-def cmd_login(username: str, password: str):
+def cmd_login():
+    username = _prompt_username()
+    password = _prompt_password()
     session_manager.login(username, password)
     print(f"Logged in as '{username}'.")
 
@@ -192,7 +215,7 @@ def cmd_whoami():
 def cmd_users():
     users = UserRepository().list_all()
     if not users:
-        print("No registered users yet -- use --register <username> <password>.")
+        print("No registered users yet -- use --register to create one.")
         return
     rows = [[u.id, u.username, u.created_at] for u in users]
     print(tabulate(rows, headers=["ID", "Username", "Registered At"], tablefmt="simple"))
@@ -231,9 +254,9 @@ def main(argv=None) -> int:
         elif args.reviews:
             cmd_reviews(args.reviews)
         elif args.register:
-            cmd_register(*args.register)
+            cmd_register()
         elif args.login:
-            cmd_login(*args.login)
+            cmd_login()
         elif args.logout:
             cmd_logout()
         elif args.whoami:
@@ -244,6 +267,9 @@ def main(argv=None) -> int:
             cmd_favorite(args.favorite)
     except (AuthError, ReviewValidationError, RecommendationError, FavoriteValidationError, FileNotFoundError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelled.", file=sys.stderr)
         return 1
 
     return 0

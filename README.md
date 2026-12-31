@@ -33,7 +33,7 @@ media-review-system-v2/
 │   ├── concurrency/            # ThreadPoolExecutor-based bulk review processor
 │   ├── auth/                   # password hashing + session manager
 │   └── services/               # business logic that wires the above together
-├── tests/                      # pytest suite (58 tests)
+├── tests/                      # pytest suite (65 tests)
 └── data/                       # SQLite db (created on first run) + sample bulk file
 ```
 
@@ -83,12 +83,15 @@ media_id, rating, comment
 
 | Operation                | Command                                              |
 |---------------------------|---------------------------------------------------------|
-| Register a new user        | `python media_review.py --register <username> <password>` |
-| Log in (starts a session)  | `python media_review.py --login <username> <password>`    |
+| Register a new user        | `python media_review.py --register`                        |
+| Log in (starts a session)  | `python media_review.py --login`                           |
 | Log out                    | `python media_review.py --logout`                          |
 | Show current session       | `python media_review.py --whoami`                          |
 | List registered users       | `python media_review.py --users`                            |
 | Favorite a media item       | `python media_review.py --favorite <media_id>`              |
+
+`--register` and `--login` ask for the username and password after you run them.
+The password isn't shown while you type, and `--register` asks for it twice.
 
 `--review` and `--bulk-review` identify the reviewer from the active login session
 rather than taking a user id on the command line — log in first, or they'll raise a
@@ -97,18 +100,18 @@ clear "You must be logged in" error.
 ## Example walkthrough
 
 ```bash
-python media_review.py --register alice secret123
-python media_review.py --login alice secret123
+python media_review.py --register                # create user alice
+python media_review.py --login                   # log in as alice
 python media_review.py --favorite 1
 python media_review.py --list
 python media_review.py --review 1 5 "Incredible visuals and pacing"
 
-python media_review.py --register bob hunter2
-python media_review.py --login bob hunter2
+python media_review.py --register                # create user bob
+python media_review.py --login                   # log in as bob
 python media_review.py --review 1 3 "Decent but slow start"
 
-python media_review.py --login alice secret123   # alice gets a notification banner here
-python media_review.py --notification 1
+python media_review.py --login                   # log in as alice again
+python media_review.py --notification 1          # also shows alice's unread notification banner
 python media_review.py --reviews 1               # see everyone's review text, not just the average
 python media_review.py --search horizon
 python media_review.py --top-rated
@@ -166,7 +169,7 @@ pip install -r requirements.txt   # includes pytest
 pytest tests/ -v
 ```
 
-The suite (58 tests) covers the Factory and Observer pattern implementations in
+The suite (65 tests) covers the Factory and Observer pattern implementations in
 isolation, the cache manager's in-memory fallback and TTL/invalidation behavior,
 every repository against a disposable temp SQLite file, the services layer
 (including the review → cache-invalidation → notification chain end to end),
