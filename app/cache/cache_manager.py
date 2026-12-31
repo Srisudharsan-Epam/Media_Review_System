@@ -16,6 +16,8 @@ import config
 
 try:
     import redis as redis_lib
+    from redis.backoff import NoBackoff
+    from redis.retry import Retry
 except ImportError:  # pragma: no cover - exercised when redis isn't installed
     redis_lib = None
 
@@ -78,6 +80,10 @@ class CacheManager:
                 db=config.REDIS_DB,
                 socket_connect_timeout=0.3,
                 socket_timeout=0.3,
+                # redis-py retries a failed connection 10 times by default,
+                # which delays every command by several seconds when no
+                # server is running. Try once, then use the memory cache.
+                retry=Retry(NoBackoff(), 0),
             )
             client.ping()
             self._redis = client

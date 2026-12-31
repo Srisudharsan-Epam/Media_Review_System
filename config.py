@@ -13,7 +13,9 @@ DB_PATH = Path(os.environ.get("MEDIA_REVIEW_DB", str(BASE_DIR / "data" / "media_
 SCHEMA_PATH = BASE_DIR / "app" / "database" / "schema.sql"
 
 # --- Redis cache ----------------------------------------------------------
-REDIS_HOST = os.environ.get("MEDIA_REVIEW_REDIS_HOST", "localhost")
+# 127.0.0.1 rather than "localhost": Windows tries IPv6 and then IPv4 for
+# "localhost", which doubles the wait when no Redis server is running.
+REDIS_HOST = os.environ.get("MEDIA_REVIEW_REDIS_HOST", "127.0.0.1")
 REDIS_PORT = int(os.environ.get("MEDIA_REVIEW_REDIS_PORT", "6379"))
 REDIS_DB = int(os.environ.get("MEDIA_REVIEW_REDIS_DB", "0"))
 CACHE_DEFAULT_TTL_SECONDS = int(os.environ.get("MEDIA_REVIEW_CACHE_TTL", "60"))

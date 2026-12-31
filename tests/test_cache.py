@@ -1,6 +1,24 @@
+import socket
 import time
 
+import config
 from app.cache.cache_manager import CacheManager
+
+
+def test_falls_back_quickly_when_no_redis_server_is_running(monkeypatch):
+    # Regression test: redis-py's default retries delayed every command.
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        unused_port = probe.getsockname()[1]
+    monkeypatch.setattr(config, "REDIS_HOST", "127.0.0.1")
+    monkeypatch.setattr(config, "REDIS_PORT", unused_port)
+
+    start = time.monotonic()
+    cache = CacheManager()
+    elapsed = time.monotonic() - start
+
+    assert cache.backend_name == "memory"
+    assert elapsed < 1.5
 
 
 def test_falls_back_to_memory_backend(fresh_cache):
