@@ -3,6 +3,7 @@
 Media Review System -- CLI entrypoint.
 
     python media_review.py --list
+    python media_review.py --review        (asks for media ID, rating and comment)
     python media_review.py --review <media_id> <rating> <comment>
     python media_review.py --bulk-review <file_name>
     python media_review.py --search <title>
@@ -47,7 +48,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     group.add_argument("--list", action="store_true", help="View all media.")
     group.add_argument(
-        "--review", nargs=3, metavar=("MEDIA_ID", "RATING", "COMMENT"), help="Add a review."
+        "--review", nargs="*", metavar="VALUE",
+        help="Add a review. Asks for the details, or give them as: MEDIA_ID RATING COMMENT."
     )
     group.add_argument("--bulk-review", metavar="FILE_NAME", help="Add multiple reviews from a file.")
     group.add_argument("--search", metavar="TITLE", help="Search media by title.")
@@ -118,8 +120,39 @@ def cmd_list():
     _print_media_table(MediaService().list_all())
 
 
-def cmd_review(media_id: str, rating: str, comment: str):
+def _prompt_number(prompt: str, name: str) -> int:
+    value = input(prompt).strip()
+    try:
+        return int(value)
+    except ValueError:
+        raise ReviewValidationError(f"{name} must be a whole number.") from None
+
+
+def _prompt_review():
+    """Asks for the review details, checking each answer before the next."""
+    media_id = _prompt_number("Media ID: ", "Media ID")
+    media = MediaService().get_by_id(media_id)
+    if media is None:
+        raise ReviewValidationError(f"No media found with id {media_id}. Use --list to see the IDs.")
+    print(f"Reviewing '{media.title}'")
+    rating = _prompt_number("Rating (1-5): ", "Rating")
+    if not 1 <= rating <= 5:
+        raise ReviewValidationError("Rating must be between 1 and 5.")
+    comment = input("Comment (optional): ").strip()
+    return media_id, rating, comment
+
+
+def cmd_review(values):
     user = session_manager.require_current_user()
+    if not values:
+        media_id, rating, comment = _prompt_review()
+    elif len(values) == 3:
+        media_id, rating, comment = values
+    else:
+        raise ReviewValidationError(
+            "Run --review on its own, or give all three values: "
+            "--review <media_id> <rating> <comment> (put the comment in quotes)."
+        )
     review = ReviewService().add_review(int(media_id), user["user_id"], int(rating), comment)
     print(f"Review #{review.id} saved: media {media_id}, rating {rating}/5, by '{user['username']}'.")
 
@@ -239,8 +272,8 @@ def main(argv=None) -> int:
     try:
         if args.list:
             cmd_list()
-        elif args.review:
-            cmd_review(*args.review)
+        elif args.review is not None:  # an empty list means "ask me"
+            cmd_review(args.review)
         elif args.bulk_review:
             cmd_bulk_review(args.bulk_review)
         elif args.search:

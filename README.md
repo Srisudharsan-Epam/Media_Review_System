@@ -33,7 +33,7 @@ media-review-system-v2/
 │   ├── concurrency/            # ThreadPoolExecutor-based bulk review processor
 │   ├── auth/                   # password hashing + session manager
 │   └── services/               # business logic that wires the above together
-├── tests/                      # pytest suite (65 tests)
+├── tests/                      # pytest suite (74 tests)
 └── data/                       # SQLite db (created on first run) + sample bulk file
 ```
 
@@ -61,7 +61,8 @@ the first time the CLI runs, and seeded with 9 demo media items (3 movies, 3 web
 | Operation             | Command                                                     |
 |------------------------|--------------------------------------------------------------|
 | View all media          | `python media_review.py --list`                              |
-| Add a review            | `python media_review.py --review <media_id> <rating> <comment>` |
+| Add a review (asks for the details) | `python media_review.py --review`                 |
+| Add a review in one line | `python media_review.py --review <media_id> <rating> <comment>` |
 | Add multiple reviews    | `python media_review.py --bulk-review <file_name>`            |
 | Search by title         | `python media_review.py --search <title>`                     |
 | Get top-rated           | `python media_review.py --top-rated`                          |
@@ -169,7 +170,7 @@ pip install -r requirements.txt   # includes pytest
 pytest tests/ -v
 ```
 
-The suite (65 tests) covers the Factory and Observer pattern implementations in
+The suite (74 tests) covers the Factory and Observer pattern implementations in
 isolation, the cache manager's in-memory fallback and TTL/invalidation behavior,
 every repository against a disposable temp SQLite file, the services layer
 (including the review → cache-invalidation → notification chain end to end),
